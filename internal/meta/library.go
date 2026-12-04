@@ -23,15 +23,24 @@ type Library struct {
 // Open 检查库文件是否齐全、能否配套读取。用完后须对返回的 stream 调用 Close。
 // 能打开的库不一定每个字段都能查，选好字段后再用 ValidateSelection 检查。
 func Open(path string, opts immkv.StreamOptions) (*Library, *immkv.StreamDB, error) {
-	lib, err := readLibrary(path)
+	lib, err := ReadLibrary(path)
 	if err != nil {
-		return nil, nil, fmt.Errorf("library %q: %w", path, err)
+		return nil, nil, err
 	}
 	stream, err := immkv.OpenStreaming(path, opts)
 	if err != nil {
 		return nil, nil, fmt.Errorf("library %q: %w", path, err)
 	}
 	return lib, stream, nil
+}
+
+// ReadLibrary 读取库的信息，供打开查询文件前选择字段。
+func ReadLibrary(path string) (*Library, error) {
+	lib, err := readLibrary(path)
+	if err != nil {
+		return nil, fmt.Errorf("library %q: %w", path, err)
+	}
+	return lib, nil
 }
 
 // readLibrary 检查分片文件是否齐全，再读取每条染色体的清单、字段表和原始 VCF 表头。

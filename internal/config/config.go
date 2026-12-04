@@ -20,6 +20,7 @@ var (
 
 	// ErrConflict 表示输出名本身合法，但有多个字段用了同一个名字。
 	ErrConflict = errors.New("output INFO key conflicts")
+	ErrInvalid  = errors.New("invalid annotation configuration")
 )
 
 type Config struct {
@@ -46,7 +47,7 @@ func Load(path string) (Config, error) {
 	}
 	cfg, err := Parse(raw)
 	if err != nil {
-		return Config{}, fmt.Errorf("%s: %w", path, err)
+		return Config{}, fmt.Errorf("%w: %s: %v", ErrInvalid, path, err)
 	}
 	return cfg, nil
 }
@@ -142,6 +143,11 @@ func parseDatabase(raw json.RawMessage) (Database, error) {
 // Resolve 按配置里的库顺序和字段顺序，找出每个字段在库里的位置和输出名。
 // schemas 是各库的字段表，顺序要和 Databases 一致。
 func (c Config) Resolve(schemas []immkv.Schema) ([][]SelectedField, error) {
+	return c.ResolveWithHeader(schemas, nil)
+}
+
+// ResolveWithHeader 同时检查库与查询表头的名字冲突，一次报出全部冲突。
+func (c Config) ResolveWithHeader(schemas []immkv.Schema, headerKeys map[string]bool) ([][]SelectedField, error) {
 	if len(c.Databases) != len(schemas) {
 		return nil, fmt.Errorf("database and schema counts differ")
 	}
@@ -154,7 +160,7 @@ func (c Config) Resolve(schemas []immkv.Schema) ([][]SelectedField, error) {
 	for i, db := range c.Databases {
 		fields, err := db.resolve(schemas[i])
 		if err != nil {
-			return nil, fmt.Errorf("databases[%d] (%q): %w", i, db.Path, err)
+			return nil, fmt.Errorf("%w: databases[%d] (%q): %v", ErrInvalid, i, db.Path, err)
 		}
 		selected[i] = fields
 		for _, field := range fields {
@@ -164,10 +170,13 @@ func (c Config) Resolve(schemas []immkv.Schema) ([][]SelectedField, error) {
 	// 先记下每个输出名来自哪些库和字段，再一次报出所有撞名。
 	var conflicts []string
 	for key, origins := range sources {
-		if len(origins) < 2 {
+		if len(origins) < 2 && !headerKeys[key] {
 			continue
 		}
 		var labels []string
+		if headerKeys[key] {
+			labels = append(labels, "query VCF header")
+		}
 		for _, origin := range origins {
 			labels = append(labels, fmt.Sprintf("databases[%d] (%q) field %q", origin.database, c.Databases[origin.database].Path, origin.field))
 		}

@@ -1,6 +1,6 @@
 # immkv_anno v1 设计文档（re3）
 
-- 状态：设计稿，待评审；CLI 尚未实现。
+- 状态：v1 实现依据；功能和使用示例见 [README](../README.md)。
 - 引擎基线：`github.com/viktorxia/immkv v0.0.9`（`617f258`）；Go 1.26，BGZF 写入依赖 `github.com/biogo/hts v1.4.5`。
 - 前稿与审核：[re2 设计](v1-design-re2.md)、[re2 复审](v1-design-re2-review.md)。本文独立定义 v1 行为。
 

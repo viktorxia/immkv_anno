@@ -2,6 +2,7 @@ package meta
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,6 +13,30 @@ import (
 )
 
 const buildSourceFile = "immkv_anno.build.json"
+
+// WriteBuildSource 用临时文件写好来源记录，再改成正式文件名。
+func (lib *Library) WriteBuildSource(engine string) (err error) {
+	f, err := os.CreateTemp(lib.Path, ".build-source-*")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, os.Remove(f.Name()))
+		}
+	}()
+	m := lib.Shards[0]
+	err = json.NewEncoder(f).Encode(struct {
+		Version    int    `json:"version"`
+		Engine     string `json:"engine_version"`
+		BuildID    string `json:"build_id"`
+		SchemaHash string `json:"schema_hash"`
+	}{1, engine, m.BuildID, m.SchemaHash})
+	if err = errors.Join(err, f.Close()); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), filepath.Join(lib.Path, buildSourceFile))
+}
 
 type ProjectionStatus string
 
