@@ -56,7 +56,7 @@ func newRootCommand() *cobra.Command {
 	build := subcommand("build [flags] <source.vcf>...", "Build an annotation library", version, runBuild)
 	build.Flags().StringP("o", "o", "", "Output library directory (required)")
 	build.Flags().StringP("f", "f", "", "Comma-separated INFO fields to include")
-	build.Flags().Int("pack-kb", 0, "Value pack size in KiB (0 uses the engine default, -1 for one frame per value)")
+	build.Flags().Int("pack-kb", -1, "Value pack size in KiB (-1 for one frame per value, 0 for 64 KiB packs)")
 
 	anno := subcommand("anno [flags]", "Annotate a VCF file", version, runAnno)
 	anno.Flags().StringP("c", "c", "", "Annotation config path (required)")

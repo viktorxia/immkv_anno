@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime/debug"
 	"slices"
 	"strings"
@@ -83,7 +84,12 @@ func runBuild(cmd *cobra.Command, paths []string) error {
 		ordered[i] = src.path
 	}
 	fmt.Fprintf(cmd.ErrOrStderr(), "building %s from %d source file(s)\n", out, len(ordered))
-	if err := immkv.BuildFromVCFs(out, ordered, fields, "", immkv.BuildOptions{PackTarget: pack}); err != nil {
+	err = immkv.BuildFromVCFs(out, ordered, fields, "", immkv.BuildOptions{PackTarget: pack})
+	if err != nil && !cmd.Flags().Changed("pack-kb") && dictionaryTrainingFailed(err) {
+		fmt.Fprintf(cmd.ErrOrStderr(), "zstd dictionary training failed (%v); retrying with 64 KiB value packs\n", err)
+		err = immkv.BuildFromVCFs(out, ordered, fields, "", immkv.BuildOptions{})
+	}
+	if err != nil {
 		return err
 	}
 	// 到这里才确定目录是本次建库创建的。
@@ -105,6 +111,16 @@ func runBuild(cmd *cobra.Command, paths []string) error {
 	}
 	fmt.Fprintf(cmd.ErrOrStderr(), "built %s: %d shard(s)\n", out, len(lib.Shards))
 	return nil
+}
+
+var noDictionarySequences = regexp.MustCompile(`^[0-9]+ blocks, [0-9]+ sequences found$`)
+
+// immkv v0.0.9 wraps these sample-related zstd errors without a typed cause.
+func dictionaryTrainingFailed(err error) bool {
+	for cause := errors.Unwrap(err); cause != nil; cause = errors.Unwrap(err) {
+		err = cause
+	}
+	return err.Error() == "0 literals found" || noDictionarySequences.MatchString(err.Error())
 }
 
 // sameSource 检查文件身份、大小和修改时间有没有变化。
