@@ -1,0 +1,7 @@
+{
+  "databases": [{
+    "path": "/home/tian/immkv_test_nvme/test/17_fields/lib17",
+    "prefix": "gnomad",
+    "fields": ["AC", "AN", "AF", "AC_afr", "AF_afr", "AC_amr", "AF_amr", "AC_eas", "AF_eas", "AC_nfe", "AF_nfe", "AC_fin", "AF_fin", "AC_asj", "AF_asj", "AC_oth", "AF_oth"]
+  }]
+}

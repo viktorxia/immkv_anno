@@ -1,0 +1,6 @@
+{
+  "databases": [{
+    "path": "/mnt/data6t/tian/immkv_test_hdd/gnomad/immkv",
+    "prefix": "gnomad"
+  }]
+}
