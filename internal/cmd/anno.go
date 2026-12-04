@@ -135,14 +135,22 @@ func runAnno(cmd *cobra.Command, args []string) (err error) {
 	if closeErr != nil {
 		return closeErr
 	}
-	if err := out.Publish(commit); err != nil {
+	var timing *vcfio.PublishTiming
+	if enabled, _ := cmd.Flags().GetBool("timing"); enabled {
+		timing = &vcfio.PublishTiming{}
+	}
+	if err := out.Publish(commit, timing); err != nil {
 		return err
+	}
+	elapsed := time.Since(started)
+	if timing != nil {
+		fmt.Fprintf(log, "write_ready=%s file_sync=%s\n", timing.ReadyAt.Sub(started).Round(time.Microsecond), timing.Sync.Round(time.Microsecond))
 	}
 	percent := 0.0
 	if stats.Lines > 0 {
 		percent = 100 * float64(stats.Hits) / float64(stats.Lines)
 	}
-	fmt.Fprintf(log, "rows=%d hits=%d (%.2f%%) annotated=%d multi_alt=%d elapsed=%s\n", stats.Lines, stats.Hits, percent, stats.Annotated, stats.MultiALT, time.Since(started).Round(time.Millisecond))
+	fmt.Fprintf(log, "rows=%d hits=%d (%.2f%%) annotated=%d multi_alt=%d elapsed=%s\n", stats.Lines, stats.Hits, percent, stats.Annotated, stats.MultiALT, elapsed.Round(time.Millisecond))
 	if stats.MultiALT != 0 {
 		fmt.Fprintln(log, "split multi-ALT rows with bcftools norm -m -any before annotation")
 	}

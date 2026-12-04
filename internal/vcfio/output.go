@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/biogo/hts/bgzf"
 )
@@ -146,16 +147,28 @@ func (t Target) Open(ctx context.Context, format string, level, threads int) (_ 
 	return o, nil
 }
 
+type PublishTiming struct {
+	ReadyAt time.Time
+	Sync    time.Duration
+}
+
 // Publish 写完压缩或文本缓冲，再关闭文件并发布正式路径。
 // commit 负责让取消和最终提交按顺序判定。
-func (o *Output) Publish(commit func(func() error) error) error {
+func (o *Output) Publish(commit func(func() error) error, timing *PublishTiming) error {
 	err := o.finish()
 	o.compressed = nil
 	if err != nil {
 		return err
 	}
+	if timing != nil {
+		timing.ReadyAt = time.Now()
+	}
 	if o.temp != "" {
-		if err := o.file.Sync(); err != nil {
+		err := o.file.Sync()
+		if timing != nil {
+			timing.Sync = time.Since(timing.ReadyAt)
+		}
+		if err != nil {
 			return err
 		}
 	}

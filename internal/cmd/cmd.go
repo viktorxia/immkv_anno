@@ -66,6 +66,7 @@ func newRootCommand() *cobra.Command {
 	anno.Flags().Int("compress-level", 1, "BGZF compression level (1-9)")
 	anno.Flags().IntP("t", "t", 1, "Worker count (1-32)")
 	anno.Flags().Bool("dry-run", false, "Validate inputs and print the plan")
+	anno.Flags().Bool("timing", false, "Report time to finish writing and time spent syncing regular file output")
 
 	info := subcommand("info [flags] <library>", "Inspect library metadata", version, runInfo)
 	info.Flags().Bool("json", false, "Output JSON")

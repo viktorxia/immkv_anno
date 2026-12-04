@@ -18,7 +18,7 @@ func TestPublishKeepsExistingFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	temp := output.temp
-	if err := output.Publish(performCommit); !errors.Is(err, os.ErrExist) {
+	if err := output.Publish(performCommit, nil); !errors.Is(err, os.ErrExist) {
 		t.Fatalf("publish: %v, want file-exists error", err)
 	}
 	if err := output.Close(); err != nil {
@@ -52,7 +52,7 @@ func TestPublishReportsCleanupFailure(t *testing.T) {
 			t.Fatal(err)
 		}
 		return nil
-	})
+	}, nil)
 	if err == nil || !strings.Contains(err.Error(), "published, but temporary file cleanup failed") {
 		t.Fatalf("publish: %v, want cleanup error", err)
 	}
